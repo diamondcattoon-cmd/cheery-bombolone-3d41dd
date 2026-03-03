@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>E Samadhan</title>
+  <meta name="description" content="Insurance & DTO Management System" />
+  <meta name="theme-color" content="#0c1f3d" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Trebuchet MS', sans-serif; background: #f1f5f9; }
+    @media (min-width: 768px) { .main-content { margin-left: 240px !important; } }
+    .sidebar-fixed { position: fixed; top: 0; left: 0; height: 100vh; width: 240px; z-index: 40; background: linear-gradient(180deg,#0c1f3d 0%,#1a3461 100%); transition: transform .3s; }
+    .sidebar-hidden { transform: translateX(-100%); }
+    .sidebar-visible { transform: translateX(0); }
+    @media (min-width: 768px) { .sidebar-fixed { transform: translateX(0) !important; } }
+    .nav-btn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; background: transparent; transition: all .2s; color: #93c5fd; }
+    .nav-btn:hover { background: rgba(255,255,255,0.1); color: white; }
+    .nav-btn.active { background: #f59e0b; color: #0c1f3d; font-weight: 700; }
+    .card { background: white; border-radius: 16px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .btn-primary { background: linear-gradient(135deg,#1a3461,#2563eb); color: white; border: none; border-radius: 10px; padding: 10px 18px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+    .btn-secondary { background: white; color: #374151; border: 1px solid #e5e7eb; border-radius: 10px; padding: 9px 16px; font-size: 13px; cursor: pointer; }
+    .input-field { width: 100%; border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 10px 14px; font-size: 14px; outline: none; box-sizing: border-box; font-family: inherit; }
+    .input-field:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal-box { background: white; border-radius: 20px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+    .stat-card { background: white; border-radius: 16px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); cursor: pointer; transition: all .2s; }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+    .doc-row { display: flex; align-items: center; justify-content: space-between; padding: 14px; border-radius: 12px; border: 1.5px solid; margin-bottom: 10px; }
+    .vehicle-item { border: 1.5px solid #e5e7eb; border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; cursor: pointer; transition: all .2s; margin-bottom: 10px; }
+    .vehicle-item:hover { border-color: #2563eb; background: #eff6ff; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+    .section-title { font-size: 16px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .overlay-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 30; }
+    @media (min-width: 768px) { .overlay-bg { display: none !important; } }
+    @media(min-width:640px){ .topbar-date { display: block !important; } }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ── ICONS ──────────────────────────────────────
+const Icon = ({ d, size=20, color="currentColor", strokeWidth=2 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+    {Array.isArray(d) ? d.map((p,i) => <path key={i} d={p}/>) : <path d={d}/>}
+  </svg>
+);
+const Icons = {
+  Users: ({size,color})=><Icon size={size} color={color} d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>,
+  Car: ({size,color})=><Icon size={size} color={color} d={["M5 17H3v-5l2-5h14l2 5v5h-2","M5 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0","M15 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0","M5 12h14"]}/>,
+  FileText: ({size,color})=><Icon size={size} color={color} d={["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z","M14 2v6h6","M16 13H8","M16 17H8","M10 9H8"]}/>,
+  Search: ({size,color})=><Icon size={size} color={color} d={["M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z","M21 21l-4.35-4.35"]}/>,
+  Plus: ({size,color})=><Icon size={size} color={color} d="M12 5v14M5 12h14"/>,
+  ChevronRight: ({size,color})=><Icon size={size} color={color} d="M9 18l6-6-6-6"/>,
+  Trash2: ({size,color})=><Icon size={size} color={color} d={["M3 6h18","M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6","M10 11v6","M14 11v6","M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"]}/>,
+  Edit: ({size,color})=><Icon size={size} color={color} d={["M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7","M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"]}/>,
+  LogOut: ({size,color})=><Icon size={size} color={color} d={["M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4","M16 17l5-5-5-5","M21 12H9"]}/>,
+  Shield: ({size,color})=><Icon size={size} color={color} d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>,
+  CheckCircle: ({size,color})=><Icon size={size} color={color} d={["M22 11.08V12a10 10 0 1 1-5.93-9.14","M22 4L12 14.01l-3-3"]}/>,
+  Home: ({size,color})=><Icon size={size} color={color} d={["M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z","M9 22V12h6v10"]}/>,
+  X: ({size,color})=><Icon size={size} color={color} d="M18 6L6 18M6 6l12 12"/>,
+  Eye: ({size,color})=><Icon size={size} color={color} d={["M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z","M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"]}/>,
+  EyeOff: ({size,color})=><Icon size={size} color={color} d={["M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94","M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19","M1 1l22 22","M10.73 10.73a3 3 0 0 0 4.24 4.24"]}/>,
+  Phone: ({size,color})=><Icon size={size} color={color} d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>,
+  Calendar: ({size,color})=><Icon size={size} color={color} d={["M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z","M16 2v4","M8 2v4","M3 10h18"]}/>,
+  DollarSign: ({size,color})=><Icon size={size} color={color} d={["M12 1v22","M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"]}/>,
+  ArrowLeft: ({size,color})=><Icon size={size} color={color} d="M19 12H5M12 19l-7-7 7-7"/>,
+  Menu: ({size,color})=><Icon size={size} color={color} d="M3 12h18M3 6h18M3 18h18"/>,
+  Upload: ({size,color})=><Icon size={size} color={color} d={["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4","M17 8l-5-5-5 5","M12 3v12"]}/>,
+  Bell: ({size,color})=><Icon size={size} color={color} d={["M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9","M13.73 21a2 2 0 0 1-3.46 0"]}/>,
+  AlertTriangle: ({size,color})=><Icon size={size} color={color} d={["M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z","M12 9v4","M12 17h.01"]}/>,
+  TrendingUp: ({size,color})=><Icon size={size} color={color} d="M23 6l-9.5 9.5-5-5L1 18M17 6h6v6"/>,
+  RefreshCw: ({size,color})=><Icon size={size} color={color} d={["M23 4v6h-6","M1 20v-6h6","M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"]}/>,
+};
+
+// ── STORAGE ────────────────────────────────────
+const STORAGE_KEY = "esamadhan_v2";
+const loadData = () => { try { const d = localStorage.getItem(STORAGE_KEY); return d ? JSON.parse(d) : null; } catch { return null; } };
+const saveData = (d) => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch(e) { console.error(e); } };
+
+// ── INITIAL DATA ───────────────────────────────
+const INIT = {
+  users: [{ id:"admin", username:"admin", password:"admin123", role:"admin", name:"Admin" }],
+  staff: [{ id:"s1", username:"staff1", password:"staff123", role:"staff", name:"Staff 1" }],
+  customers: []
+};
+const DOC_TYPES = ["Insurance","PUC","Fitness","Tax","Permit"];
+const uid = () => Math.random().toString(36).substr(2,9);
+
+// ── UTILS ──────────────────────────────────────
+const getDays = (d) => { if(!d) return null; const t=new Date(); t.setHours(0,0,0,0); return Math.ceil((new Date(d)-t)/86400000); };
+const fmtDate = (d) => { if(!d) return "—"; return new Date(d).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}); };
+const expStyle = (days) => {
+  if(days===null) return {bar:"#cbd5e1",bg:"#f8fafc",border:"#e2e8f0",text:"#94a3b8",label:"Not Set"};
+  if(days<0) return {bar:"#ef4444",bg:"#fef2f2",border:"#fecaca",text:"#dc2626",label:`Expired ${Math.abs(days)}d ago`};
+  if(days===0) return {bar:"#ef4444",bg:"#fef2f2",border:"#fecaca",text:"#dc2626",label:"Expires Today!"};
+  if(days<=7) return {bar:"#f97316",bg:"#fff7ed",border:"#fed7aa",text:"#ea580c",label:`${days} days left`};
+  if(days<=30) return {bar:"#eab308",bg:"#fefce8",border:"#fef08a",text:"#ca8a04",label:`${days} days left`};
+  return {bar:"#22c55e",bg:"#f0fdf4",border:"#bbf7d0",text:"#16a34a",label:`${days} days left`};
+};
+const monthRenewals = (customers) => {
+  const n=new Date(); let c=0;
+  customers.forEach(cu=>(cu.vehicles||[]).forEach(v=>DOC_TYPES.forEach(dt=>{
+    const e=v.documents?.[dt]?.expiry;
+    if(e){const d=new Date(e); if(d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()) c++;}
+  })));
+  return c;
+};
+const totalOut = (cs) => cs.reduce((s,c)=>s+(c.outstanding||0),0);
+
+// ── APP ────────────────────────────────────────
+function App() {
+  const [data, setData] = useState(()=>loadData()||INIT);
+  const [user, setUser] = useState(null);
+  const [page, setPage] = useState("dashboard");
+  const [params, setParams] = useState({});
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(()=>{ saveData(data); },[data]);
+
+  const updCustomers = useCallback(cs=>setData(d=>({...d,customers:cs})),[]);
+  const nav = (p,pm={}) => { setPage(p); setParams(pm); setSidebarOpen(false); window.scrollTo(0,0); };
+
+  if(!user) return <LoginPage data={data} onLogin={setUser}/>;
+  const customers = data.customers||[];
+
+  return (
+    <div style={{minHeight:"100vh",background:"#f1f5f9"}}>
+      <Sidebar open={sidebarOpen} onClose={()=>setSidebarOpen(false)} page={page} nav={nav} user={user} onLogout={()=>setUser(null)} params={params}/>
+      <div className="main-content">
+        <TopBar user={user} onMenu={()=>setSidebarOpen(true)} nav={nav} customers={customers}/>
+        <div style={{padding:"20px 16px",maxWidth:900,margin:"0 auto"}}>
+          {page==="dashboard" && <Dashboard customers={customers} nav={nav}/>}
+          {page==="customers" && <CustomerList customers={customers} upd={updCustomers} nav={nav} user={user}/>}
+          {page==="customer-detail" && <CustomerDetail cid={params.cid} customers={customers} upd={updCustomers} nav={nav} user={user}/>}
+          {page==="vehicle-detail" && <VehicleDetail cid={params.cid} vid={params.vid} customers={customers} upd={updCustomers} nav={nav} user={user}/>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── LOGIN ──────────────────────────────────────
+function LoginPage({data,onLogin}) {
+  const [un,setUn]=useState(""); const [pw,setPw]=useState(""); const [show,setShow]=useState(false); const [err,setErr]=useState("");
+  const login = () => {
+    const all=[...(data.users||[]),...(data.staff||[])];
+    const u=all.find(x=>x.username===un&&x.password===pw);
+    u?onLogin(u):setErr("गलत Username या Password");
+  };
+  return (
+    <div style={{minHeight:"100vh",background:"linear-gradient(135deg,#0c1f3d,#1a3461)",display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
+      <div style={{width:"100%",maxWidth:380}}>
+        <div style={{textAlign:"center",marginBottom:32}}>
+          <div style={{fontSize:44,fontWeight:900,color:"#f59e0b",fontFamily:"Georgia,serif",letterSpacing:-2}}>E Samadhan</div>
+          <div style={{color:"#93c5fd",fontSize:12,letterSpacing:4,marginTop:4}}>INSURANCE & DTO MANAGEMENT</div>
+        </div>
+        <div style={{background:"white",borderRadius:20,padding:28,boxShadow:"0 20px 60px rgba(0,0,0,0.4)"}}>
+          <h2 style={{fontSize:18,fontWeight:700,color:"#1e293b",marginBottom:20}}>Login करें</h2>
+          {err&&<div style={{background:"#fef2f2",border:"1px solid #fecaca",color:"#dc2626",borderRadius:10,padding:"10px 14px",fontSize:13,marginBottom:14}}>{err}</div>}
+          <div style={{marginBottom:14}}>
+            <label style={{fontSize:12,fontWeight:600,color:"#64748b",display:"block",marginBottom:6}}>USERNAME</label>
+            <input className="input-field" placeholder="Username" value={un} onChange={e=>setUn(e.target.value)} onKeyDown={e=>e.key==="Enter"&&login()}/>
+          </div>
+          <div style={{marginBottom:20}}>
+            <label style={{fontSize:12,fontWeight:600,color:"#64748b",display:"block",marginBottom:6}}>PASSWORD</label>
+            <div style={{position:"relative"}}>
+              <input className="input-field" type={show?"text":"password"} placeholder="Password" value={pw} style={{paddingRight:44}} onChange={e=>setPw(e.target.value)} onKeyDown={e=>e.key==="Enter"&&login()}/>
+              <button onClick={()=>setShow(!show)} style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",cursor:"pointer",color:"#94a3b8",display:"flex"}}>
+                {show?<Icons.EyeOff size={16}/>:<Icons.Eye size={16}/>}
+              </button>
+            </div>
+          </div>
+          <button onClick={login} style={{width:"100%",padding:12,background:"linear-gradient(135deg,#1a3461,#2563eb)",color:"white",border:"none",borderRadius:12,fontSize:15,fontWeight:700,cursor:"pointer"}}>Login →</button>
+          <div style={{marginTop:16,background:"#f8fafc",borderRadius:10,padding:"10px 14px",fontSize:12,color:"#64748b"}}>
+            <div>🔑 Admin: <b>admin / admin123</b></div>
+            <div style={{marginTop:4}}>👤 Staff: <b>staff1 / staff123</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── SIDEBAR ────────────────────────────────────
+function Sidebar({open,onClose,page,nav,user,onLogout,params}) {
+  const isCP = page==="customer-detail"||page==="vehicle-detail";
+  return (
+    <>
+      {open&&<div className="overlay-bg" onClick={onClose}/>}
+      <div className={`sidebar-fixed ${open?"sidebar-visible":"sidebar-hidden"}`}>
+        <div style={{padding:"24px 16px 16px",borderBottom:"1px solid rgba(255,255,255,0.1)"}}>
+          <div style={{fontSize:26,fontWeight:900,color:"#f59e0b",fontFamily:"Georgia,serif"}}>E Samadhan</div>
+          <div style={{fontSize:11,color:"#60a5fa",letterSpacing:2,marginTop:2}}>MANAGEMENT</div>
+        </div>
+        <div style={{padding:"12px 16px",borderBottom:"1px solid rgba(255,255,255,0.1)"}}>
+          <div style={{display:"flex",alignItems:"center",gap:10}}>
+            <div style={{width:38,height:38,borderRadius:10,background:"#f59e0b",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,color:"#0c1f3d",fontSize:16}}>{user.name[0]}</div>
+            <div>
+              <div style={{color:"white",fontSize:13,fontWeight:600}}>{user.name}</div>
+              <div style={{color:"#60a5fa",fontSize:11,display:"flex",alignItems:"center",gap:4}}><Icons.Shield size={10}/>{user.role==="admin"?"Administrator":"Staff"}</div>
+            </div>
+          </div>
+        </div>
+        <nav style={{padding:"12px 8px"}}>
+          {[{id:"dashboard",label:"Dashboard",Icon:Icons.Home},{id:"customers",label:"Customers",Icon:Icons.Users}].map(({id,label,Icon})=>(
+            <button key={id} onClick={()=>nav(id)} className={`nav-btn ${(page===id||(id==="customers"&&isCP))?"active":""}`}>
+              <Icon size={17}/>{label}
+            </button>
+          ))}
+        </nav>
+        <div style={{position:"absolute",bottom:0,left:0,right:0,padding:12}}>
+          <button onClick={onLogout} className="nav-btn" style={{color:"#f87171"}}><Icons.LogOut size={17}/>Logout</button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ── TOP BAR ────────────────────────────────────
+function TopBar({user,onMenu,nav,customers}) {
+  const [q,setQ]=useState(""); const [res,setRes]=useState([]); const [show,setShow]=useState(false);
+  const search=(v)=>{
+    setQ(v);
+    if(!v.trim()){setRes([]);return;}
+    const ql=v.toLowerCase(), found=[];
+    customers.forEach(c=>{
+      if(c.name?.toLowerCase().includes(ql)||c.mobile?.includes(ql)) found.push({type:"customer",c});
+      (c.vehicles||[]).forEach(v=>{if(v.vehicleNo?.toLowerCase().includes(ql)) found.push({type:"vehicle",c,v});});
+    });
+    setRes(found.slice(0,6)); setShow(true);
+  };
+  return (
+    <div style={{background:"white",borderBottom:"1px solid #e5e7eb",padding:"12px 16px",display:"flex",alignItems:"center",gap:12,position:"sticky",top:0,zIndex:20}}>
+      <button onClick={onMenu} style={{background:"none",border:"none",cursor:"pointer",color:"#64748b",display:"flex"}}><Icons.Menu size={22}/></button>
+      <div style={{flex:1,maxWidth:400,position:"relative"}}>
+        <div style={{display:"flex",alignItems:"center",gap:8,background:"#f8fafc",border:"1.5px solid #e5e7eb",borderRadius:12,padding:"8px 12px"}}>
+          <Icons.Search size={15} color="#94a3b8"/>
+          <input style={{flex:1,background:"none",border:"none",outline:"none",fontSize:13,fontFamily:"inherit"}} placeholder="Name, Mobile, Vehicle No..." value={q} onChange={e=>search(e.target.value)} onFocus={()=>res.length&&setShow(true)} onBlur={()=>setTimeout(()=>setShow(false),200)}/>
+          {q&&<button onClick={()=>{setQ("");setRes([]);}} style={{background:"none",border:"none",cursor:"pointer",color:"#94a3b8",display:"flex"}}><Icons.X size={14}/></button>}
+        </div>
+        {show&&res.length>0&&(
+          <div style={{position:"absolute",top:"calc(100% + 4px)",left:0,right:0,background:"white",border:"1px solid #e5e7eb",borderRadius:14,boxShadow:"0 8px 24px rgba(0,0,0,0.12)",overflow:"hidden",zIndex:50}}>
+            {res.map((r,i)=>(
+              <button key={i} style={{width:"100%",padding:"10px 14px",display:"flex",alignItems:"center",gap:10,border:"none",background:"none",cursor:"pointer",borderBottom:"1px solid #f1f5f9",textAlign:"left"}}
+                onClick={()=>{r.type==="vehicle"?nav("vehicle-detail",{cid:r.c.id,vid:r.v.id}):nav("customer-detail",{cid:r.c.id});setQ("");setRes([]);}}>
+                {r.type==="vehicle"?<Icons.Car size={15} color="#2563eb"/>:<Icons.Users size={15} color="#16a34a"/>}
+                <div>
+                  <div style={{fontSize:13,fontWeight:600,color:"#1e293b"}}>{r.c.name}</div>
+                  <div style={{fontSize:11,color:"#94a3b8"}}>{r.type==="vehicle"?`🚗 ${r.v.vehicleNo}`:`📞 ${r.c.mobile}`}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div style={{fontSize:12,color:"#94a3b8"}}>{new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</div>
+    </div>
+  );
+}
+
+// ── DASHBOARD ──────────────────────────────────
+function Dashboard({customers,nav}) {
+  const renewals=monthRenewals(customers);
+  const outstanding=totalOut(customers);
+  const upcoming=[], expired=[];
+  customers.forEach(c=>(c.vehicles||[]).forEach(v=>DOC_TYPES.forEach(dt=>{
+    const e=v.documents?.[dt]?.expiry; if(!e) return;
+    const d=getDays(e);
+    if(d<0) expired.push({c,v,dt,e,d});
+    else if(d<=30) upcoming.push({c,v,dt,e,d});
+  })));
+  upcoming.sort((a,b)=>a.d-b.d);
+  return (
+    <div>
+      <div style={{marginBottom:20}}>
+        <h1 style={{fontSize:24,fontWeight:800,color:"#1e293b"}}>Dashboard</h1>
+        <p style={{fontSize:13,color:"#64748b"}}>{new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</p>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:12,marginBottom:20}}>
+        <StatCard label="Total Customers" value={customers.length} Icon={Icons.Users} color="#2563eb" onClick={()=>nav("customers")}/>
+        <StatCard label="This Month" value={renewals} Icon={Icons.Calendar} color="#f59e0b"/>
+        <StatCard label="Outstanding" value={`₹${outstanding.toLocaleString("en-IN")}`} Icon={Icons.DollarSign} color="#ef4444"/>
+        <StatCard label="Expired" value={expired.length} Icon={Icons.AlertTriangle} color="#7c3aed"/>
+      </div>
+      {expired.length>0&&(
+        <div style={{background:"#fef2f2",border:"1.5px solid #fecaca",borderRadius:14,padding:16,marginBottom:16}}>
+          <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
+            <Icons.AlertTriangle size={18} color="#dc2626"/>
+            <span style={{fontSize:14,fontWeight:700,color:"#dc2626"}}>{expired.length} Expired Documents</span>
+          </div>
+          <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+            {expired.slice(0,5).map((e,i)=>(
+              <button key={i} onClick={()=>nav("vehicle-detail",{cid:e.c.id,vid:e.v.id})}
+                style={{background:"#fee2e2",border:"none",borderRadius:8,padding:"4px 10px",fontSize:12,color:"#dc2626",cursor:"pointer"}}>
+                {e.c.name} · {e.dt}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="card">
+        <div className="section-title"><Icons.Bell size={18} color="#f59e0b"/>आगे Expire होने वाले (30 दिन)</div>
+        {upcoming.length===0?(
+          <div style={{textAlign:"center",padding:"32px 0",color:"#94a3b8"}}>
+            <Icons.CheckCircle size={36} color="#22c55e"/>
+            <p style={{fontSize:14,marginTop:8}}>कोई upcoming expiration नहीं</p>
+          </div>
+        ):upcoming.slice(0,12).map((item,i)=>{
+          const es=expStyle(item.d);
+          return (
+            <button key={i} onClick={()=>nav("vehicle-detail",{cid:item.c.id,vid:item.v.id})}
+              style={{width:"100%",display:"flex",alignItems:"center",justifyContent:"space-between",padding:"12px 14px",borderRadius:12,border:`1.5px solid ${es.border}`,background:es.bg,marginBottom:8,cursor:"pointer",textAlign:"left"}}>
+              <div style={{display:"flex",alignItems:"center",gap:10}}>
+                <div style={{width:6,height:40,borderRadius:4,background:es.bar}}/>
+                <div>
+                  <div style={{fontSize:14,fontWeight:600,color:"#1e293b"}}>{item.c.name}</div>
+                  <div style={{fontSize:12,color:"#64748b"}}>{item.v.vehicleNo} · {item.dt}</div>
+                </div>
+              </div>
+              <div style={{textAlign:"right"}}>
+                <div style={{fontSize:13,fontWeight:700,color:es.text}}>{item.d===0?"आज!":`${item.d} दिन`}</div>
+                <div style={{fontSize:11,color:"#94a3b8"}}>{fmtDate(item.e)}</div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function StatCard({label,value,Icon,color,onClick}) {
+  return (
+    <div className="stat-card" onClick={onClick} style={{cursor:onClick?"pointer":"default"}}>
+      <div style={{width:44,height:44,borderRadius:12,background:color+"18",display:"flex",alignItems:"center",justifyContent:"center",marginBottom:14}}>
+        <Icon size={22} color={color}/>
+      </div>
+      <div style={{fontSize:26,fontWeight:900,color:"#1e293b",lineHeight:1}}>{value}</div>
+      <div style={{fontSize:12,color:"#64748b",marginTop:4}}>{label}</div>
+    </div>
+  );
+}
+
+// ── CUSTOMER LIST ──────────────────────────────
+function CustomerList({customers,upd,nav,user}) {
+  const [modal,setModal]=useState(false); const [q,setQ]=useState("");
+  const filtered=customers.filter(c=>{ const ql=q.toLowerCase(); return !q||c.name?.toLowerCase().includes(ql)||c.mobile?.includes(ql)||(c.vehicles||[]).some(v=>v.vehicleNo?.toLowerCase().includes(ql)); });
+  const add=(d)=>{ upd([...customers,{...d,id:uid(),vehicles:[],ledger:[],outstanding:0}]); setModal(false); };
+  const del=(id)=>{ if(window.confirm("Delete करें?")) upd(customers.filter(c=>c.id!==id)); };
+  return (
+    <div>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16}}>
+        <div><h1 style={{fontSize:22,fontWeight:800,color:"#1e293b"}}>Customers</h1><p style={{fontSize:12,color:"#64748b"}}>{customers.length} total</p></div>
+        {user.role==="admin"&&<button className="btn-primary" onClick={()=>setModal(true)}><Icons.Plus size={15}/>Add Customer</button>}
+      </div>
+      <div style={{display:"flex",alignItems:"center",gap:8,background:"white",border:"1.5px solid #e5e7eb",borderRadius:12,padding:"10px 14px",marginBottom:14}}>
+        <Icons.Search size={15} color="#94a3b8"/>
+        <input style={{flex:1,border:"none",outline:"none",fontSize:13,fontFamily:"inherit"}} placeholder="Search..." value={q} onChange={e=>setQ(e.target.value)}/>
+      </div>
+      {filtered.length===0?<div style={{textAlign:"center",padding:"48px 0",color:"#94a3b8"}}><Icons.Users size={40}/><p style={{marginTop:8}}>कोई customer नहीं</p></div>
+      :filtered.map(c=>{
+        const alerts=[];
+        (c.vehicles||[]).forEach(v=>DOC_TYPES.forEach(dt=>{ const d=getDays(v.documents?.[dt]?.expiry); if(d!==null&&d<=30) alerts.push(d); }));
+        const exp=alerts.filter(d=>d<0).length, soon=alerts.filter(d=>d>=0).length;
+        return (
+          <div key={c.id} style={{background:"white",borderRadius:14,padding:"14px 16px",display:"flex",alignItems:"center",boxShadow:"0 1px 3px rgba(0,0,0,0.06)",marginBottom:10,gap:8}}>
+            <button style={{display:"flex",alignItems:"center",gap:12,flex:1,textAlign:"left",background:"none",border:"none",cursor:"pointer"}} onClick={()=>nav("customer-detail",{cid:c.id})}>
+              <div style={{width:44,height:44,borderRadius:12,background:"linear-gradient(135deg,#1a3461,#2563eb)",display:"flex",alignItems:"center",justifyContent:"center",color:"white",fontWeight:800,fontSize:18,flexShrink:0}}>{c.name?.[0]?.toUpperCase()}</div>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:15,fontWeight:700,color:"#1e293b"}}>{c.name}</div>
+                <div style={{fontSize:12,color:"#64748b"}}>📞 {c.mobile} · 🚗 {(c.vehicles||[]).length}</div>
+                <div style={{display:"flex",gap:6,marginTop:4,flexWrap:"wrap"}}>
+                  {exp>0&&<span className="badge" style={{background:"#fee2e2",color:"#dc2626"}}>⚠ {exp} Expired</span>}
+                  {soon>0&&<span className="badge" style={{background:"#fef9c3",color:"#ca8a04"}}>🕐 {soon} Soon</span>}
+                  {c.outstanding>0&&<span className="badge" style={{background:"#fef2f2",color:"#dc2626"}}>₹{c.outstanding.toLocaleString("en-IN")} Due</span>}
+                </div>
+              </div>
+            </button>
+            <Icons.ChevronRight size={18} color="#cbd5e1"/>
+            {user.role==="admin"&&<button onClick={()=>del(c.id)} style={{background:"none",border:"none",cursor:"pointer",color:"#fca5a5"}}><Icons.Trash2 size={16}/></button>}
+          </div>
+        );
+      })}
+      {modal&&<AddCustModal onAdd={add} onClose={()=>setModal(false)}/>}
+    </div>
+  );
+}
+
+function AddCustModal({onAdd,onClose}) {
+  const [f,setF]=useState({name:"",mobile:"",address:"",email:""});
+  return (
+    <div className="modal-overlay">
+      <div className="modal-box">
+        <MHead title="New Customer" onClose={onClose}/>
+        <div style={{padding:24,display:"flex",flexDirection:"column",gap:14}}>
+          <Field label="पूरा नाम *" value={f.name} onChange={v=>setF(p=>({...p,name:v}))} placeholder="Customer का नाम"/>
+          <Field label="Mobile *" value={f.mobile} onChange={v=>setF(p=>({...p,mobile:v}))} placeholder="10 digit" type="tel"/>
+          <Field label="Address" value={f.address} onChange={v=>setF(p=>({...p,address:v}))} placeholder="पूरा पता"/>
+          <Field label="Email" value={f.email} onChange={v=>setF(p=>({...p,email:v}))} type="email"/>
+          <div style={{display:"flex",gap:10}}>
+            <button className="btn-secondary" style={{flex:1}} onClick={onClose}>Cancel</button>
+            <button className="btn-primary" style={{flex:1,justifyContent:"center"}} onClick={()=>{ if(!f.name||!f.mobile) return alert("नाम और mobile जरूरी"); onAdd(f); }}>Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── CUSTOMER DETAIL ────────────────────────────
+function CustomerDetail({cid,customers,upd,nav,user}) {
+  const c=customers.find(x=>x.id===cid);
+  const [addV,setAddV]=useState(false); const [addL,setAddL]=useState(false); const [edit,setEdit]=useState(false); const [ef,setEf]=useState({});
+  if(!c) return <div style={{textAlign:"center",padding:40,color:"#94a3b8"}}>Not found</div>;
+  const updC=(u)=>upd(customers.map(x=>x.id===cid?u:x));
+  const addVeh=(v)=>{ updC({...c,vehicles:[...(c.vehicles||[]),{...v,id:uid(),documents:{},uploadedDocs:[]}]}); setAddV(false); };
+  const delVeh=(vid)=>{ if(window.confirm("Delete?")) updC({...c,vehicles:c.vehicles.filter(v=>v.id!==vid)}); };
+  const saveEdit=()=>{ updC({...c,...ef}); setEdit(false); };
+  const addLedger=(e)=>{
+    const l=[...(c.ledger||[]),e];
+    const ch=l.filter(x=>x.type==="debit").reduce((s,x)=>s+x.amount,0);
+    const pd=l.filter(x=>x.type==="credit").reduce((s,x)=>s+x.amount,0);
+    updC({...c,ledger:l,outstanding:Math.max(0,ch-pd)});
+    setAddL(false);
+  };
+  return (
+    <div>
+      <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:18}}>
+        <button onClick={()=>nav("customers")} style={{background:"none",border:"none",cursor:"pointer",color:"#64748b",display:"flex"}}><Icons.ArrowLeft size={20}/></button>
+        <div style={{flex:1}}>
+          <h1 style={{fontSize:22,fontWeight:800,color:"#1e293b"}}>{c.name}</h1>
+          <p style={{fontSize:12,color:"#64748b"}}>{c.mobile} · {(c.vehicles||[]).length} vehicles</p>
+        </div>
+        {user.role==="admin"&&!edit&&(
+          <button style={{background:"#eff6ff",border:"none",borderRadius:10,padding:"8px 14px",fontSize:13,color:"#2563eb",cursor:"pointer",display:"flex",alignItems:"center",gap:6}}
+            onClick={()=>{ setEf({name:c.name,mobile:c.mobile,address:c.address||"",email:c.email||""}); setEdit(true); }}>
+            <Icons.Edit size={14}/>Edit
+          </button>
+        )}
+      </div>
+
+      <div className="card" style={{marginBottom:14}}>
+        <div className="section-title"><Icons.Users size={17} color="#2563eb"/>Customer Details</div>
+        {edit?(
+          <>
+            <div style={{display:"flex",flexDirection:"column",gap:12}}>
+              <Field label="नाम" value={ef.name} onChange={v=>setEf(f=>({...f,name:v}))}/>
+              <Field label="Mobile" value={ef.mobile} onChange={v=>setEf(f=>({...f,mobile:v}))}/>
+              <Field label="Address" value={ef.address} onChange={v=>setEf(f=>({...f,address:v}))}/>
+              <Field label="Email" value={ef.email} onChange={v=>setEf(f=>({...f,email:v}))}/>
+            </div>
+            <div style={{display:"flex",gap:10,marginTop:14}}>
+              <button className="btn-secondary" style={{flex:1}} onClick={()=>setEdit(false)}>Cancel</button>
+              <button className="btn-primary" style={{flex:1,justifyContent:"center"}} onClick={saveEdit}>Save</button>
+            </div>
+          </>
+        ):(
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+            {[["📛","नाम",c.name],["📞","Mobile",c.mobile],["🏠","Address",c.address||"—"],["📧","Email",c.email||"—"]].map(([ic,lb,vl])=>(
+              <div key={lb}><div style={{fontSize:11,color:"#94a3b8",marginBottom:2}}>{ic} {lb}</div><div style={{fontSize:13,fontWeight:600,color:"#1e293b"}}>{vl}</div></div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="card" style={{marginBottom:14}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
+          <div className="section-title" style={{marginBottom:0}}><Icons.DollarSign size={17} color="#ef4444"/>Ledger</div>
+          {user.role==="admin"&&<button style={{background:"#eff6ff",border:"none",borderRadius:8,padding:"6px 12px",fontSize:12,color:"#2563eb",cursor:"pointer",display:"flex",alignItems:"center",gap:4}} onClick={()=>setAddL(true)}><Icons.Plus size={13}/>Add Entry</button>}
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,marginBottom:14}}>
+          {[
+            {l:"Charged",v:(c.ledger||[]).filter(x=>x.type==="debit").reduce((s,x)=>s+x.amount,0),color:"#dc2626",bg:"#fef2f2"},
+            {l:"Received",v:(c.ledger||[]).filter(x=>x.type==="credit").reduce((s,x)=>s+x.amount,0),color:"#16a34a",bg:"#f0fdf4"},
+            {l:"Outstanding",v:c.outstanding||0,color:"#d97706",bg:"#fffbeb"}
+          ].map(({l,v,color,bg})=>(
+            <div key={l} style={{background:bg,borderRadius:12,padding:12,textAlign:"center"}}>
+              <div style={{fontSize:17,fontWeight:800,color}}>₹{v.toLocaleString("en-IN")}</div>
+              <div style={{fontSize:11,color:"#64748b"}}>{l}</div>
+            </div>
+          ))}
+        </div>
+        {(c.ledger||[]).length===0?<p style={{textAlign:"center",color:"#94a3b8",fontSize:13,padding:"12px 0"}}>कोई transaction नहीं</p>
+        :[...(c.ledger||[])].reverse().slice(0,6).map((l,i)=>(
+          <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 0",borderBottom:"1px solid #f1f5f9"}}>
+            <div><div style={{fontSize:13,fontWeight:600,color:"#1e293b"}}>{l.description}</div><div style={{fontSize:11,color:"#94a3b8"}}>{fmtDate(l.date)}</div></div>
+            <div style={{fontSize:14,fontWeight:700,color:l.type==="credit"?"#16a34a":"#dc2626"}}>{l.type==="credit"?"+":"-"}₹{l.amount?.toLocaleString("en-IN")}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="card">
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
+          <div className="section-title" style={{marginBottom:0}}><Icons.Car size={17} color="#2563eb"/>Vehicles ({(c.vehicles||[]).length})</div>
+          {user.role==="admin"&&<button className="btn-primary" style={{padding:"7px 14px",fontSize:12}} onClick={()=>setAddV(true)}><Icons.Plus size={13}/>Add</button>}
+        </div>
+        {(c.vehicles||[]).length===0?<div style={{textAlign:"center",padding:"28px 0",color:"#94a3b8"}}><Icons.Car size={32}/><p style={{marginTop:8,fontSize:13}}>कोई vehicle नहीं</p></div>
+        :c.vehicles.map((v,idx)=>{
+          const alerts=DOC_TYPES.map(dt=>getDays(v.documents?.[dt]?.expiry)).filter(d=>d!==null&&d<=30);
+          const exp=alerts.filter(d=>d<0).length, soon=alerts.filter(d=>d>=0).length;
+          return (
+            <div key={v.id} className="vehicle-item">
+              <button style={{flex:1,display:"flex",alignItems:"center",gap:12,background:"none",border:"none",cursor:"pointer",textAlign:"left"}} onClick={()=>nav("vehicle-detail",{cid,vid:v.id})}>
+                <div style={{width:40,height:40,borderRadius:10,background:"#eff6ff",display:"flex",alignItems:"center",justifyContent:"center",color:"#2563eb",fontWeight:800,fontSize:13,flexShrink:0}}>V{idx+1}</div>
+                <div>
+                  <div style={{fontSize:15,fontWeight:700,color:"#1e293b"}}>{v.vehicleNo}</div>
+                  <div style={{fontSize:12,color:"#64748b"}}>{v.vehicleType} · {v.make} {v.model}</div>
+                  <div style={{display:"flex",gap:6,marginTop:4}}>
+                    {exp>0&&<span className="badge" style={{background:"#fee2e2",color:"#dc2626"}}>⚠ {exp} Expired</span>}
+                    {soon>0&&<span className="badge" style={{background:"#fef9c3",color:"#ca8a04"}}>🕐 {soon} Soon</span>}
+                  </div>
+                </div>
+              </button>
+              <Icons.ChevronRight size={18} color="#cbd5e1"/>
+              {user.role==="admin"&&<button onClick={()=>delVeh(v.id)} style={{background:"none",border:"none",cursor:"pointer",color:"#fca5a5",marginLeft:6}}><Icons.Trash2 size={15}/></button>}
+            </div>
+          );
+        })}
+      </div>
+      {addV&&<AddVehModal onAdd={addVeh} onClose={()=>setAddV(false)}/>}
+      {addL&&<AddLedgerModal onAdd={addLedger} onClose={()=>setAddL(false)}/>}
+    </div>
+  );
+}
+
+function AddVehModal({onAdd,onClose}) {
+  const [f,setF]=useState({vehicleNo:"",vehicleType:"Car",make:"",model:"",year:""});
+  return (
+    <div className="modal-overlay">
+      <div className="modal-box">
+        <MHead title="Vehicle Add करें" onClose={onClose}/>
+        <div style={{padding:24,display:"flex",flexDirection:"column",gap:14}}>
+          <Field label="Vehicle Number *" value={f.vehicleNo} onChange={v=>setF(p=>({...p,vehicleNo:v.toUpperCase()}))} placeholder="GJ-01-AB-1234"/>
+          <div><label style={{fontSize:12,fontWeight:600,color:"#64748b",display:"block",marginBottom:6}}>TYPE</label>
+            <select className="input-field" value={f.vehicleType} onChange={e=>setF(p=>({...p,vehicleType:e.target.value}))}>
+              {["Car","Bike","Truck","Bus","Auto Rickshaw","Tractor","Other"].map(t=><option key={t}>{t}</option>)}
+            </select>
+          </div>
+          <Field label="Make" value={f.make} onChange={v=>setF(p=>({...p,make:v}))} placeholder="Maruti, Tata, Hero"/>
+          <Field label="Model" value={f.model} onChange={v=>setF(p=>({...p,model:v}))} placeholder="Swift, Nexon"/>
+          <Field label="Year" value={f.year} onChange={v=>setF(p=>({...p,year:v}))} type="number"/>
+          <div style={{display:"flex",gap:10}}>
+            <button className="btn-secondary" style={{flex:1}} onClick={onClose}>Cancel</button>
+            <button className="btn-primary" style={{flex:1,justifyContent:"center"}} onClick={()=>{ if(!f.vehicleNo) return alert("Vehicle number जरूरी"); onAdd(f); }}>Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AddLedgerModal({onAdd,onClose}) {
+  const [f,setF]=useState({description:"",amount:"",type:"debit",date:new Date().toISOString().split("T")[0]});
+  return (
+    <div className="modal-overlay">
+      <div className="modal-box">
+        <MHead title="Ledger Entry" onClose={onClose}/>
+        <div style={{padding:24,display:"flex",flexDirection:"column",gap:14}}>
+          <Field label="Description" value={f.description} onChange={v=>setF(p=>({...p,description:v}))} placeholder="Insurance premium"/>
+          <Field label="Amount (₹)" value={f.amount} onChange={v=>setF(p=>({...p,amount:v}))} type="number"/>
+          <div>
+            <label style={{fontSize:12,fontWeight:600,color:"#64748b",display:"block",marginBottom:8}}>TYPE</label>
+            <div style={{display:"flex",gap:10}}>
+              {[{v:"debit",l:"Charge (Due)",c:"#dc2626"},{v:"credit",l:"Received",c:"#16a34a"}].map(o=>(
+                <label key={o.v} style={{flex:1,border:`2px solid ${f.type===o.v?o.c:"#e5e7eb"}`,borderRadius:10,padding:"10px 12px",cursor:"pointer",display:"flex",alignItems:"center",gap:8,background:f.type===o.v?o.c+"10":"white"}}>
+                  <input type="radio" checked={f.type===o.v} onChange={()=>setF(p=>({...p,type:o.v}))} style={{accentColor:o.c}}/>
+                  <span style={{fontSize:12,fontWeight:600,color:o.c}}>{o.l}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <Field label="Date" value={f.date} onChange={v=>setF(p=>({...p,date:v}))} type="date"/>
+          <div style={{display:"flex",gap:10}}>
+            <button className="btn-secondary" style={{flex:1}} onClick={onClose}>Cancel</button>
+            <button className="btn-primary" style={{flex:1,justifyContent:"center"}} onClick={()=>{ if(!f.description||!f.amount) return alert("जरूरी fields भरें"); onAdd({...f,id:uid(),amount:parseFloat(f.amount)}); }}>Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── VEHICLE DETAIL ─────────────────────────────
+function VehicleDetail({cid,vid,customers,upd,nav,user}) {
+  const c=customers.find(x=>x.id===cid);
+  const v=c?.vehicles?.find(x=>x.id===vid);
+  const fileRef=useRef(); const [upTarget,setUpTarget]=useState(null); const [renew,setRenew]=useState(null);
+  if(!c||!v) return <div style={{textAlign:"center",padding:40,color:"#94a3b8"}}>Not found</div>;
+  const updV=(nv)=>{ const vs=c.vehicles.map(x=>x.id===vid?nv:x); upd(customers.map(x=>x.id===cid?{...c,vehicles:vs}:x)); };
+  const setExpiry=(dt,date)=>{ updV({...v,documents:{...(v.documents||{}),[dt]:{...(v.documents?.[dt]||{}),expiry:date}}}); setRenew(null); };
+  const onFile=(e)=>{
+    const files=Array.from(e.target.files); if(!files.length) return;
+    const cur=v.uploadedDocs||[];
+    if(cur.length>=6){alert("Max 6 docs");return;}
+    files.slice(0,6-cur.length).forEach(file=>{
+      const r=new FileReader();
+      r.onload=(ev)=>updV({...v,uploadedDocs:[...(v.uploadedDocs||[]),{id:uid(),docType:upTarget,name:file.name,type:file.type,data:ev.target.result,uploadedAt:new Date().toISOString()}]});
+      r.readAsDataURL(file);
+    });
+    e.target.value="";
+  };
+  const delDoc=(id)=>{ if(window.confirm("Delete?")) updV({...v,uploadedDocs:(v.uploadedDocs||[]).filter(d=>d.id!==id)}); };
+  const docs=v.uploadedDocs||[];
+  return (
+    <div>
+      <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:18}}>
+        <button onClick={()=>nav("customer-detail",{cid})} style={{background:"none",border:"none",cursor:"pointer",color:"#64748b",display:"flex"}}><Icons.ArrowLeft size={20}/></button>
+        <div style={{flex:1}}>
+          <h1 style={{fontSize:22,fontWeight:800,color:"#1e293b"}}>{v.vehicleNo}</h1>
+          <p style={{fontSize:12,color:"#64748b"}}>{c.name} · {v.vehicleType} · {v.make} {v.model} {v.year}</p>
+        </div>
+      </div>
+      <div className="card" style={{marginBottom:14}}>
+        <div className="section-title"><Icons.FileText size={17} color="#2563eb"/>Document Status</div>
+        {DOC_TYPES.map(dt=>{
+          const exp=v.documents?.[dt]?.expiry, days=getDays(exp), es=expStyle(days);
+          return (
+            <div key={dt} className="doc-row" style={{borderColor:es.border,background:es.bg}}>
+              <div style={{display:"flex",alignItems:"center",gap:12}}>
+                <div style={{width:5,height:48,borderRadius:4,background:es.bar,flexShrink:0}}/>
+                <div>
+                  <div style={{fontSize:15,fontWeight:700,color:"#1e293b"}}>{dt}</div>
+                  <div style={{fontSize:12,color:es.text,fontWeight:600}}>{es.label}</div>
+                  {exp&&<div style={{fontSize:11,color:"#94a3b8"}}>📅 {fmtDate(exp)}</div>}
+                </div>
+              </div>
+              {user.role==="admin"&&(
+                <button onClick={()=>setRenew(dt)} style={{background:exp?"#2563eb":"#f59e0b",color:"white",border:"none",borderRadius:10,padding:"8px 14px",fontSize:12,fontWeight:600,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}>
+                  <Icons.RefreshCw size={13}/>{exp?"Renew":"Set Date"}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="card">
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
+          <div className="section-title" style={{marginBottom:0}}><Icons.Upload size={17} color="#2563eb"/>Documents ({docs.length}/6)</div>
+        </div>
+        {user.role==="admin"&&docs.length<6&&(
+          <div style={{marginBottom:14}}>
+            <p style={{fontSize:12,color:"#64748b",marginBottom:8}}>Upload करने के लिए select करें:</p>
+            <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+              {DOC_TYPES.map(dt=>(
+                <button key={dt} onClick={()=>{ setUpTarget(dt); fileRef.current?.click(); }}
+                  style={{padding:"8px 14px",border:"2px dashed #cbd5e1",borderRadius:10,background:"#f8fafc",fontSize:12,color:"#64748b",cursor:"pointer",display:"flex",alignItems:"center",gap:6}}>
+                  <Icons.Upload size={13}/>{dt}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple style={{display:"none"}} onChange={onFile}/>
+        {docs.length===0?<div style={{textAlign:"center",padding:"28px 0",color:"#94a3b8",border:"2px dashed #e5e7eb",borderRadius:14}}><Icons.Upload size={28}/><p style={{fontSize:13,marginTop:8}}>कोई document नहीं</p></div>
+        :<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(130px,1fr))",gap:12}}>
+          {docs.map(doc=>(
+            <div key={doc.id} style={{border:"1.5px solid #e5e7eb",borderRadius:14,overflow:"hidden"}}>
+              {doc.type?.startsWith("image/")?<img src={doc.data} alt={doc.name} style={{width:"100%",height:80,objectFit:"cover"}}/>
+              :<div style={{height:80,background:"#f8fafc",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}><Icons.FileText size={24} color="#94a3b8"/><span style={{fontSize:10,color:"#94a3b8",marginTop:4}}>PDF</span></div>}
+              <div style={{padding:"8px 10px"}}>
+                <div style={{fontSize:11,fontWeight:600,color:"#1e293b",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{doc.name}</div>
+                <div style={{fontSize:10,color:"#94a3b8",marginBottom:6}}>{doc.docType}</div>
+                <div style={{display:"flex",alignItems:"center",gap:6}}>
+                  <a href={doc.data} download={doc.name} style={{flex:1,textAlign:"center",fontSize:11,color:"#2563eb",textDecoration:"none"}}>⬇ Save</a>
+                  {user.role==="admin"&&<button onClick={()=>delDoc(doc.id)} style={{background:"none",border:"none",cursor:"pointer",color:"#fca5a5"}}><Icons.Trash2 size={13}/></button>}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>}
+      </div>
+      {renew&&(
+        <div className="modal-overlay">
+          <div className="modal-box">
+            <MHead title={`${renew} Renewal`} onClose={()=>setRenew(null)}/>
+            <RenewForm dt={renew} cur={v.documents?.[renew]?.expiry} onSave={d=>setExpiry(renew,d)} onClose={()=>setRenew(null)}/>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RenewForm({dt,cur,onSave,onClose}) {
+  const [d,setD]=useState(cur||""); const days=getDays(cur);
+  return (
+    <div style={{padding:24}}>
+      {cur&&<div style={{background:"#f0f9ff",border:"1px solid #bae6fd",borderRadius:10,padding:"10px 14px",marginBottom:16,fontSize:13,color:"#0369a1"}}>Current: <b>{fmtDate(cur)}</b> {days!==null&&<span style={{fontSize:12}}>({days<0?`${Math.abs(days)}d expired`:`${days}d left`})</span>}</div>}
+      <Field label="नई Expiry Date" value={d} onChange={setD} type="date"/>
+      <div style={{display:"flex",gap:10,marginTop:20}}>
+        <button className="btn-secondary" style={{flex:1}} onClick={onClose}>Cancel</button>
+        <button className="btn-primary" style={{flex:1,justifyContent:"center"}} onClick={()=>{ if(!d) return alert("Date select करें"); onSave(d); }}><Icons.RefreshCw size={14}/>Save</button>
+      </div>
+    </div>
+  );
+}
+
+// ── HELPERS ────────────────────────────────────
+function MHead({title,onClose}) {
+  return <div style={{padding:"20px 24px 14px",borderBottom:"1px solid #f1f5f9",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+    <h3 style={{fontSize:17,fontWeight:700,color:"#1e293b"}}>{title}</h3>
+    <button onClick={onClose} style={{background:"none",border:"none",cursor:"pointer",color:"#94a3b8"}}><Icons.X size={20}/></button>
+  </div>;
+}
+function Field({label,value,onChange,type="text",placeholder}) {
+  return <div>
+    <label style={{fontSize:12,fontWeight:600,color:"#64748b",display:"block",marginBottom:6,textTransform:"uppercase"}}>{label}</label>
+    <input className="input-field" type={type} value={value} placeholder={placeholder||""} onChange={e=>onChange(e.target.value)}/>
+  </div>;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
